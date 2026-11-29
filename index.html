@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://api.github.com; base-uri 'none'; form-action 'none'">
+  <title>Персональный бэклог</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="model.js" defer></script>
+  <script src="data.js" defer></script>
+  <script src="journal.js" defer></script>
+  <script src="github-credentials.js" defer></script>
+  <script src="github-transport.js" defer></script>
+  <script src="github-client.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div id="workspace" class="workspace" aria-busy="true">
+    <aside class="rail pane" id="navigation" aria-label="Навигация">
+      <header class="pane-header brand"><button id="toggle-nav" class="icon" type="button" aria-label="Свернуть навигацию" aria-expanded="true" title="Свернуть навигацию">▣</button><strong>Бэклог</strong></header>
+      <nav id="sections" aria-label="Задачи"></nav>
+      <div class="rail-projects">
+        <div class="rail-heading"><span>Проекты</span><button id="new-project" class="icon" type="button" aria-label="Создать проект" title="Создать проект">+</button></div>
+        <nav id="projects" aria-label="Проекты"></nav>
+      </div>
+      <footer><button id="settings" type="button">Настройки</button></footer>
+    </aside>
+    <section class="registry pane" id="registry" aria-labelledby="registry-title">
+      <header class="pane-header"><h1 id="registry-title">Задачи</h1><button id="new-task" class="primary" type="button">+ Создать</button></header>
+      <div class="filters">
+        <input id="task-search" type="search" aria-label="Поиск задач" placeholder="Поиск задач">
+        <div class="filter-row">
+          <select id="task-filter" aria-label="Фильтр по статусу"></select>
+          <select id="task-sort" aria-label="Сортировка задач">
+            <option value="recent">По активности</option><option value="due">По сроку</option><option value="priority">По приоритету</option>
+          </select>
+        </div>
+      </div>
+      <div id="task-list" class="task-list"></div>
+    </section>
+    <main class="detail pane" id="detail" aria-label="Выбранная задача">
+      <header id="task-heading"></header>
+      <section id="journal" aria-label="Рабочий дневник"></section>
+    </main>
+    <aside class="steps pane" id="steps" aria-label="Шаги задачи">
+      <header class="pane-header"><h2>Шаги задачи</h2><button id="toggle-steps" class="icon" type="button" aria-label="Свернуть шаги" aria-expanded="true" title="Свернуть шаги">▥</button></header>
+      <div id="steps-content"></div>
+    </aside>
+    <div id="resize-nav" class="resizer" role="separator" tabindex="0" aria-label="Ширина навигации" aria-orientation="vertical" aria-controls="navigation"></div>
+    <div id="resize-list" class="resizer" role="separator" tabindex="0" aria-label="Ширина списка задач" aria-orientation="vertical" aria-controls="registry"></div>
+    <div id="resize-steps" class="resizer" role="separator" tabindex="0" aria-label="Ширина панели шагов" aria-orientation="vertical" aria-controls="steps"></div>
+  </div>
+  <dialog id="dialog" aria-labelledby="dialog-title">
+    <form id="dialog-form">
+      <header class="pane-header"><h2 id="dialog-title"></h2><button id="close-dialog" type="button">Закрыть</button></header>
+      <div id="dialog-body"></div>
+      <footer id="dialog-actions"></footer>
+    </form>
+  </dialog>
+  <div id="storage-alert" role="alert" hidden><span id="storage-error"></span><button id="retry-save" type="button">Повторить</button></div>
+  <div id="notice" role="status" hidden></div>
+</body>
+</html>
