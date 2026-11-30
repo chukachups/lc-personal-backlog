@@ -801,6 +801,36 @@
     const theme = select("Тема", {dark: "Тёмная", light: "Светлая"}, prefs.theme);
     const body = el("div", "fields");
     body.append(field("Тема интерфейса", theme));
+    if (globalThis.BacklogOffice?.exportPersonalExcel) {
+      const workbook=control("file","Исходная книга Excel");
+      workbook.accept=".xlsx";
+      workbook.hidden=true;
+      const feedback=el("p","muted");
+      feedback.setAttribute("role","status");
+      const exportExcel=button("Выгрузить задачи в Excel",()=>workbook.click());
+      workbook.onchange=async()=>{
+        const file=workbook.files[0];
+        if (!file) return;
+        exportExcel.disabled=true;
+        feedback.textContent="Готовим копию книги…";
+        try {
+          const blob=await BacklogOffice.exportPersonalExcel(file,structuredClone(tasks));
+          const url=URL.createObjectURL(blob);
+          const link=el("a");
+          link.href=url;
+          link.download="Беклог автоматизация_исполнители — "+today()+".xlsx";
+          link.click();
+          setTimeout(()=>URL.revokeObjectURL(url),1000);
+          feedback.textContent="Книга выгружена.";
+        } catch (error) {
+          feedback.textContent=error.message;
+        } finally {
+          workbook.value="";
+          exportExcel.disabled=false;
+        }
+      };
+      body.append(exportExcel,workbook,feedback);
+    }
     if (projects.length > 1) {
       const order = el("ol", "project-order");
       order.setAttribute("aria-label", "Порядок проектов");
