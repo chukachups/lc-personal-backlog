@@ -76,7 +76,7 @@ time, .task-meta, .muted, .empty { color: var(--muted); }
 .workspace {
   --nav-width: 184px;
   --list-width: 304px;
-  --steps-width: 330px;
+  --steps-width: 440px;
   --nav-size: var(--nav-width);
   --list-size: var(--list-width);
   --steps-size: var(--steps-width);
@@ -271,6 +271,9 @@ progress::-moz-progress-bar { background: var(--success); border-radius: 4px; }
 .step-link:hover { background: transparent; color: var(--accent); text-decoration: underline; }
 .step-row time { white-space: nowrap; }
 .step-edit { min-width: 25px; min-height: 28px; }
+.project-order { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.project-order li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 8px; }
+.project-order span { overflow-wrap: anywhere; }
 .add-step { margin-block: 9px 0; }
 .key-info { border: 0; }
 .key-info dl { display: grid; grid-template-columns: auto minmax(0, 1fr); font-size: .875rem; }
@@ -308,20 +311,20 @@ dialog::backdrop { background: rgb(0 0 0 / .55); }
   .workspace {
     --nav-size: min(var(--nav-width), 15vw);
     --list-size: min(var(--list-width), 23vw);
-    --steps-size: min(var(--steps-width), 25vw);
+    --steps-size: min(var(--steps-width), 34vw, calc(100vw - var(--nav-size) - var(--list-size) - 280px));
   }
 }
 @media (max-width: 1150px) {
-  .workspace { --nav-size: min(var(--nav-width), 15vw); --list-size: min(var(--list-width), 22vw); --steps-size: min(var(--steps-width), 25vw); }
+  .workspace { --nav-size: min(var(--nav-width), 15vw); --list-size: min(var(--list-width), 22vw); --steps-size: min(var(--steps-width), 34vw, calc(100vw - var(--nav-size) - var(--list-size) - 280px)); }
   .detail { padding-inline: 14px; }
   .date-group { grid-template-columns: minmax(0, 1fr); gap: 3px; }
   .filter-row { grid-template-columns: 1fr; }
 }
-@media (max-width: 870px) {
+@media (max-width: 940px) {
   .workspace { grid-template-columns: var(--nav-size) minmax(180px, var(--list-size)) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
   .rail, .registry { grid-row: 1 / -1; }
   .detail { border-inline-end: 0; }
-  .steps { grid-column: 3; max-height: 36dvh; border-block-start: 1px solid var(--line); }
+  .steps { grid-column: 3; max-height: 44dvh; border-block-start: 1px solid var(--line); }
   .steps-collapsed .steps .pane-header { justify-content: end; padding-inline: 15px; }
   .resizer { display: none; }
 }

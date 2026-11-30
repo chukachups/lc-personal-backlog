@@ -18,7 +18,7 @@
     return node;
   };
   const hasText = (query, ...values) => values.some(value => normalize(value).includes(query));
-  const defaults = {id: "ui", taskId: "", section: "tasks", theme: "dark", nav: 184, list: 304, steps: 330, hideNav: false, hideSteps: false, order: "ascending", scroll: {}, sort: "recent", status: ""};
+  const defaults = {id: "ui", taskId: "", section: "tasks", theme: "dark", nav: 184, list: 304, steps: 440, hideNav: false, hideSteps: false, order: "ascending", scroll: {}, sort: "number", status: "", projectOrder: [], layoutVersion: 2};
   const sections = {tasks: "Задачи", today: "Сегодня", future: "Предстоящие", overdue: "Просроченные"};
   const pending = new Map();
   const revisions = new Map();
@@ -163,6 +163,12 @@
     return projects.find(project => project.id === task.projectId)?.name || "";
   }
 
+  function orderedProjects() {
+    const order = [...new Set([...prefs.projectOrder, ...Backlog.sheets])];
+    const rank = id => order.includes(id) ? order.indexOf(id) : order.length;
+    return [...projects].sort((a, b) => rank(a.id) - rank(b.id) || a.name.localeCompare(b.name, "ru"));
+  }
+
   function taskNumber(task) {
     const match = /^(FTE|ТМЗ|Уточняю) (?:(\d+)$|· )/.exec(task.id);
     const number = match?.[2] || task.number;
@@ -198,12 +204,13 @@
     const byRecent = (a, b) => b.updated.localeCompare(a.updated);
     const byDue = (a, b) => (a.due || "9999").localeCompare(b.due || "9999");
     const byPriority = (a, b) => priority.indexOf(a.priority) - priority.indexOf(b.priority);
+    const projectOrder = [...new Set([...orderedProjects().map(project => project.id), ...Backlog.sheets])];
     const byNumber = (a, b) => {
       const first = taskNumber(a);
       const second = taskNumber(b);
       if (!first) return second ? 1 : 0;
       if (!second) return -1;
-      return Backlog.sheets.indexOf(first.sheet) - Backlog.sheets.indexOf(second.sheet) || first.number - second.number;
+      return projectOrder.indexOf(first.sheet) - projectOrder.indexOf(second.sheet) || first.number - second.number;
     };
     const compare = {due: byDue, priority: byPriority, number: byNumber}[sort] || byRecent;
     return tasks.filter(task => matchesSection(task) && (!status || task.status === status) &&
@@ -235,7 +242,7 @@
       parent.append(node);
     };
     Object.entries(sections).forEach(([id, label], i) => append(nav, id, label, ["▦", "◷", "□", "◴"][i]));
-    for (const project of [...projects].sort((a, b) => a.name.localeCompare(b.name, "ru"))) {
+    for (const project of orderedProjects()) {
       append(projectNav, "project/" + project.id, project.name, "▪");
     }
   }
@@ -794,6 +801,41 @@
     const theme = select("Тема", {dark: "Тёмная", light: "Светлая"}, prefs.theme);
     const body = el("div", "fields");
     body.append(field("Тема интерфейса", theme));
+    if (projects.length > 1) {
+      const order = el("ol", "project-order");
+      order.setAttribute("aria-label", "Порядок проектов");
+      function renderOrder(focusId, direction) {
+        order.replaceChildren();
+        const records = orderedProjects();
+        records.forEach((project, index) => {
+          const row = el("li");
+          row.append(el("span", "", project.name));
+          for (const [offset, label, icon] of [[-1, "Выше", "↑"], [1, "Ниже", "↓"]]) {
+            const move = button(icon, () => {
+              const ids = records.map(item => item.id);
+              [ids[index], ids[index + offset]] = [ids[index + offset], ids[index]];
+              prefs.projectOrder = ids;
+              savePreferences();
+              renderNavigation();
+              renderList();
+              renderOrder(project.id, offset);
+            });
+            move.setAttribute("aria-label", label + " — " + project.name);
+            move.title = label;
+            move.disabled = !records[index + offset];
+            row.append(move);
+          }
+          order.append(row);
+          if (project.id === focusId) {
+            const controls = [...row.querySelectorAll("button")];
+            const preferred = controls[direction < 0 ? 0 : 1];
+            (preferred.disabled ? controls.find(control => !control.disabled) : preferred)?.focus();
+          }
+        });
+      }
+      renderOrder();
+      body.append(el("h3", "", "Порядок проектов"), order);
+    }
     if (data.reconnect) body.append(button("Сменить ключ GitHub", async () => {
       dialog.close();
       if (await data.reconnect()) {
@@ -917,6 +959,11 @@
       loadRecords(stored);
       tag = stored.tag;
       prefs = {...defaults, ...stored.preferences, scroll: {...stored.preferences?.scroll}};
+      if (stored.preferences?.layoutVersion !== defaults.layoutVersion) {
+        prefs.steps = Math.max(prefs.steps, defaults.steps);
+        prefs.sort = defaults.sort;
+        prefs.layoutVersion = defaults.layoutVersion;
+      }
       revisions.set("preferences/ui", prefs.revision ?? 0);
       if (!sections[prefs.section] && !projectSection()) prefs.section = "tasks";
       $("task-sort").value = prefs.sort;
@@ -932,7 +979,7 @@
       applyLayout();
       bindResize("nav", 142, 214, 1);
       bindResize("list", 220, 370, 1);
-      bindResize("steps", 235, 395, -1);
+      bindResize("steps", 280, 560, -1);
       render();
       $("detail").scrollTop = prefs.scroll[prefs.taskId] || 0;
       workspace.inert = false;
