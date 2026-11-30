@@ -383,8 +383,8 @@
     ]);
     return pack(files,XLSX);
   }
-  function exportWord(report) {
-    const headings=new Set(Object.values(model.sections));
+  function exportWord(report, sectionTitles=[]) {
+    const headings=new Set([...Object.values(model.sections),...sectionTitles]);
     let first=true;
     const paragraphs=report.split(/\r?\n/).filter(line=>line.trim()).map(line=>{
       const title=first, heading=headings.has(line.trim());

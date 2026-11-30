@@ -797,11 +797,97 @@
     }, {secondary});
   }
 
+  function downloadFile(blob, name) {
+    const url = URL.createObjectURL(blob);
+    const link = el("a");
+    link.href = url;
+    link.download = name;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function leadershipReport() {
+    const headings = ["Зачем делаем", "Что уже сделали", "Что предстоит", "Куда движемся"];
+    let taskHeadings = [];
+    const from = control("date", "Начало периода", Backlog.addDays(today(), -6));
+    const to = control("date", "Конец периода", today());
+    const includeUndated = control("checkbox", "Включить выполненные шаги без даты");
+    const draft = control("textarea", "Черновик отчёта");
+    draft.rows = 16;
+    const scope = select("Задачи для отчёта", {"": "Все задачи", ...Object.fromEntries(
+      orderedProjects().map(project => ["project/" + project.id, project.name])),
+      ...Object.fromEntries(tasks.map(task => ["task/" + task.id,
+        [taskNumber(task)?.label, task.title].filter(Boolean).join(" · ")]))}, "");
+    const body = el("div", "fields");
+    const dates = el("div", "form-grid");
+    dates.append(field("Начало периода", from), field("Конец периода", to));
+    const feedback = el("p", "muted");
+    feedback.setAttribute("role", "status");
+    const word = button("Скачать Word", () => {
+      downloadFile(BacklogOffice.exportWord(draft.value, [...headings, ...taskHeadings]),
+        "Отчёт для руководства — " + today() + ".docx");
+    });
+    word.disabled = true;
+    draft.oninput = () => { word.disabled = !draft.value.trim(); };
+    const generate = () => {
+      if (!from.value || !to.value || from.value > to.value) {
+        feedback.textContent = "Укажи начало и конец периода в правильном порядке.";
+        return false;
+      }
+      const selected = tasks.filter(task => !scope.value || scope.value === "task/" + task.id ||
+        scope.value === "project/" + task.projectId);
+      if (!selected.length) {
+        feedback.textContent = "Для отчёта нужны задачи.";
+        return false;
+      }
+      const inPeriod = date => date && date >= from.value && date <= to.value;
+      const lines = ["Отчёт для руководства", Backlog.dateLabel(from.value) + " — " + Backlog.dateLabel(to.value)];
+      taskHeadings = selected.map(task => [taskNumber(task)?.label, task.title].filter(Boolean).join(" · "));
+      for (const [index, task] of selected.entries()) {
+        const completed = task.steps.filter(step => step.state === "done" &&
+          (inPeriod(step.completed) || (!step.completed && includeUndated.checked)));
+        const journal = task.journal.filter(entry => inPeriod(entry.date)).sort((a, b) => a.date.localeCompare(b.date));
+        const pending = task.steps.filter(step => step.state !== "done")
+          .sort((a, b) => (a.due || "9999").localeCompare(b.due || "9999"));
+        const idea = /^Идея — (.+)$/m.exec(task.description)?.[1];
+        const plan = /^Этапы по Ганту — (.+)$/m.exec(task.description)?.[1];
+        const formatStep = step => "• " + step.text + (step.due ? " · срок " + Backlog.dateLabel(step.due) : "");
+        lines.push("", taskHeadings[index], headings[0],
+          task.goal || idea || "[Уточнить цель задачи]", headings[1]);
+        if (task.result) lines.push("Зафиксированный результат — " + task.result);
+        for (const step of completed) lines.push("• " + step.text + (step.completed ? " · " + Backlog.dateLabel(step.completed) : " · дата не указана"));
+        for (const entry of journal) {
+          if (entry.title || entry.body) lines.push("• " + Backlog.dateLabel(entry.date) + " · " +
+            [entry.title, entry.body].filter(Boolean).join(" — "));
+        }
+        if (!task.result && !completed.length && !journal.some(entry => entry.title || entry.body)) lines.push("За период записи и выполненные шаги отсутствуют.");
+        lines.push(headings[2]);
+        if (data.isClosed(task)) lines.push("Статус — " + data.statuses[task.status]);
+        else {
+          if (task.next) lines.push("Ближайшее действие — " + task.next + (task.nextDate ? " · " + Backlog.dateLabel(task.nextDate) : ""));
+          lines.push(...pending.map(formatStep));
+          if (!task.next && !pending.length) lines.push("[Уточнить ближайшее действие]");
+        }
+        lines.push(headings[3], task.expected || "[Уточнить ожидаемый результат или следующий этап]");
+        if (plan) lines.push("Этапы по плану — " + plan);
+      }
+      draft.value = lines.join("\n");
+      word.disabled = false;
+      feedback.textContent = "";
+      draft.focus();
+      return false;
+    };
+    body.append(dates, field("Задачи", scope), field("Включить выполненные шаги без даты", includeUndated),
+      feedback, field("Черновик отчёта", draft));
+    openDialog("Отчёт для руководства", body, generate, {label: "Собрать отчёт", secondary: word});
+  }
+
   function settings() {
     const theme = select("Тема", {dark: "Тёмная", light: "Светлая"}, prefs.theme);
     const body = el("div", "fields");
     body.append(field("Тема интерфейса", theme));
     if (globalThis.BacklogOffice?.exportPersonalExcel) {
+      body.append(button("Отчёт для руководства", leadershipReport));
       const workbook=control("file","Исходная книга Excel");
       workbook.accept=".xlsx";
       workbook.hidden=true;
@@ -815,12 +901,7 @@
         feedback.textContent="Готовим копию книги…";
         try {
           const blob=await BacklogOffice.exportPersonalExcel(file,structuredClone(tasks));
-          const url=URL.createObjectURL(blob);
-          const link=el("a");
-          link.href=url;
-          link.download="Беклог автоматизация_исполнители — "+today()+".xlsx";
-          link.click();
-          setTimeout(()=>URL.revokeObjectURL(url),1000);
+          downloadFile(blob,"Беклог автоматизация_исполнители — "+today()+".xlsx");
           feedback.textContent="Книга выгружена.";
         } catch (error) {
           feedback.textContent=error.message;
