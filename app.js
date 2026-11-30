@@ -538,8 +538,9 @@
     title.placeholder = "Заголовок";
     const date = control("date", "Дата записи", entry.date);
     const body = control("textarea", "Текст записи", entry.body);
-    body.rows = 5;
-    body.placeholder = "Что сделано, какие решения приняты, что дальше";
+    body.rows = 14;
+    body.wrap = "soft";
+    body.placeholder = "Напиши отчёт. Enter начинает новый абзац.";
     date.onchange = () => {
       if (!validDate(date.value)) { date.value = entry.date; return; }
       entry.date = date.value;
@@ -558,6 +559,14 @@
       ["Список", "\n- ", "", "пункт"], ["Ссылка", "[", "](https://)", "название"],
       ["Таблица", "\n", "\n", "| Поле | Значение |\n| --- | --- |\n| Пример | Значение |"]
     ]) toolbar.append(button(label, () => formatSelection(body, before, after, sample), "quiet"));
+    const expand = button("На всю ширину", () => {
+      const expanded = node.classList.toggle("entry-editor-expanded");
+      expand.textContent = expanded ? "Обычная ширина" : "На всю ширину";
+      expand.setAttribute("aria-pressed", String(expanded));
+      node.scrollIntoView({block: "nearest"});
+    }, "quiet");
+    expand.setAttribute("aria-pressed", "false");
+    toolbar.append(expand);
     node.append(top, toolbar, body);
     return node;
   }

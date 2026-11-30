@@ -235,7 +235,18 @@ progress::-moz-progress-bar { background: var(--success); border-radius: 4px; }
 .editor-fields { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
 .format-tools { display: flex; flex-wrap: wrap; padding-block: 4px; }
 .format-tools button { min-height: 29px; }
-.entry-editor textarea { width: 100%; min-height: 9rem; field-sizing: content; line-height: 1.55; }
+.entry-editor textarea {
+  width: 100%;
+  min-height: min(24rem, 56dvh);
+  field-sizing: content;
+  padding: 12px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.workspace:has(.entry-editor-expanded) { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+.workspace:has(.entry-editor-expanded) > :is(.rail, .registry, .steps, .resizer) { display: none; }
+.workspace:has(.entry-editor-expanded) > .detail { grid-area: 1 / 1; width: min(100%, 68rem); justify-self: center; }
+.date-group:has(.entry-editor-expanded) { grid-template-columns: minmax(0, 1fr); }
 .markdown { overflow-wrap: anywhere; }
 .markdown > * { margin: 4px 0 8px; }
 .markdown ul, .markdown ol { padding-inline-start: 1.35em; }
