@@ -163,6 +163,20 @@
     return projects.find(project => project.id === task.projectId)?.name || "";
   }
 
+  function taskNumber(task) {
+    const match = /^(FTE|ТМЗ|Уточняю) (?:(\d+)$|· )/.exec(task.id);
+    const number = match?.[2] || task.number;
+    return match && number ? {sheet: match[1], number: Number(number), label: `${match[1]} ${number}`} : null;
+  }
+
+  function taskTitle(task, tag, className) {
+    const title = el(tag, className);
+    const number = taskNumber(task);
+    if (number) title.append(el("span", "task-code", number.label), " ");
+    title.append(task.title);
+    return title;
+  }
+
   const selectedTask = () => tasks.find(task => task.id === prefs.taskId);
   const stepFor = (task, item) => task.steps.find(step => step.id === item.stepId);
   const projectSection = () => projects.find(project => prefs.section === "project/" + project.id);
@@ -184,9 +198,17 @@
     const byRecent = (a, b) => b.updated.localeCompare(a.updated);
     const byDue = (a, b) => (a.due || "9999").localeCompare(b.due || "9999");
     const byPriority = (a, b) => priority.indexOf(a.priority) - priority.indexOf(b.priority);
-    const compare = sort === "due" ? byDue : sort === "priority" ? byPriority : byRecent;
+    const byNumber = (a, b) => {
+      const first = taskNumber(a);
+      const second = taskNumber(b);
+      if (!first) return second ? 1 : 0;
+      if (!second) return -1;
+      return Backlog.sheets.indexOf(first.sheet) - Backlog.sheets.indexOf(second.sheet) || first.number - second.number;
+    };
+    const compare = {due: byDue, priority: byPriority, number: byNumber}[sort] || byRecent;
     return tasks.filter(task => matchesSection(task) && (!status || task.status === status) &&
-      hasText(query, task.title, projectName(task), task.tags, task.next)).sort((a, b) => compare(a, b) || byRecent(a, b));
+      hasText(query, task.title, taskNumber(task)?.label, projectName(task), task.tags, task.next))
+      .sort((a, b) => compare(a, b) || byRecent(a, b));
   }
 
   function showSection(section) {
@@ -247,7 +269,7 @@
       const selected = task.id === prefs.taskId;
       row.setAttribute("aria-pressed", String(selected));
       const top = el("span", "row-heading");
-      top.append(el("strong", "", task.title));
+      top.append(taskTitle(task, "strong"));
       if (task.due) top.append(dateNode(task.due, task.due < today() && !data.isClosed(task) ? "late" : ""));
       row.append(top);
       row.append(el("span", "task-project", [projectName(task), data.statuses[task.status], task.priority === "none" ? "" : data.priorities[task.priority]].filter(Boolean).join(" · ")));
@@ -297,7 +319,7 @@
     }
     const top = el("div", "detail-top");
     top.append(el("span", "muted", projectName(task) || "Без проекта"), button("Изменить", () => editTask(task), "quiet"));
-    const title = el("h1", "task-title", task.title);
+    const title = taskTitle(task, "h1", "task-title");
     const info = el("div", "task-meta");
     const status = select("Статус задачи", data.statuses, task.status);
     status.className = "status-select";
